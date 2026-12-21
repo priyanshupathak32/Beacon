@@ -34,3 +34,18 @@ def summarize(lines: Iterable[str]) -> dict:
         "error_rate_pct": round(100 * errors / total, 2) if total else 0.0,
         "per_hour": dict(sorted(by_hour.items())),
     }
+
+
+def top_endpoints(lines: Iterable[str], n: int = 10) -> list[tuple[str, int]]:
+    """The n most requested paths as (path, count), busiest first.
+
+    Ties are broken by path so the order is the same on every run.
+    Streams like summarize(): one line in memory, plus one counter entry per path.
+    """
+    counts: Counter[str] = Counter()
+    for line in lines:
+        entry = parse_line(line)
+        if entry is not None:
+            counts[entry.path] += 1
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return ranked[:n]
