@@ -28,3 +28,9 @@ def test_beacon_survives_and_counts_undecodable_lines(bad_log, capsys):
     assert code == 0
     assert result["total"] == 2
     assert result["undecodable"] == 1
+
+
+def test_strict_flag_exits_4_on_bad_utf8(bad_log, capsys):
+    code = main(["summary", str(bad_log), "--strict"])
+    assert code == 4
+    assert "not valid UTF-8" in capsys.readouterr().err
