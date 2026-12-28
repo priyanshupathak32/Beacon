@@ -9,6 +9,7 @@ from beacon.stats import summarize, top_endpoints
 
 EXIT_OK = 0
 EXIT_FILE = 3
+EXIT_DATA = 4  # --strict: input is not valid UTF-8
 
 
 
@@ -35,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
     summary.add_argument(
         "--json", action="store_true", help="print JSON instead of a table"
     )
+    summary.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 4 on invalid UTF-8 instead of replacing it (files only)",
+    )
 
     top = sub.add_parser("top", help="most requested endpoints")
     top.add_argument("file", help="log file path, or - to read stdin")
@@ -57,20 +63,29 @@ def print_table(result: dict) -> None:
         print(f"{hour:<17} {count}")
 
 
-def _with_lines[T](path: str, func: Callable[[Iterable[str]], T]) -> T:
+def _with_lines[T](
+    path: str, func: Callable[[Iterable[str]], T], errors: str = "replace"
+) -> T:
     """Run func over the lines of a file (or stdin for '-'). May raise OSError."""
     if path == "-":
         return func(sys.stdin)
-    with open(path, encoding="utf-8", errors="replace") as handle:
+    with open(path, encoding="utf-8", errors=errors) as handle:
         return func(handle)
 
 
-def run_summary(path: str, as_json: bool) -> int:
+def run_summary(path: str, as_json: bool, strict: bool = False) -> int:
+    errors = "strict" if strict else "replace"
     try:
-        result = _with_lines(path, summarize)
+        result = _with_lines(path, summarize, errors)
     except OSError as err:
         print(f"beacon: cannot read {path}: {err.strerror}", file=sys.stderr)
         return EXIT_FILE
+    except UnicodeDecodeError as err:
+        print(
+            f"beacon: {path} is not valid UTF-8 ({err.reason} at byte {err.start})",
+            file=sys.stderr,
+        )
+        return EXIT_DATA
     if as_json:
         print(json.dumps(result, indent=2))
     else:
@@ -92,7 +107,7 @@ def run_top(path: str, n: int) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "summary":
-        return run_summary(args.file, args.json)
+        return run_summary(args.file, args.json, args.strict)
     if args.command == "top":
         return run_top(args.file, args.n)
     return 2  # unreachable: argparse enforces a valid command
