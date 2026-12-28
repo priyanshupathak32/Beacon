@@ -47,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
 def print_table(result: dict) -> None:
     print(f"total requests : {result['total']}")
     print(f"skipped lines  : {result['skipped']}")
+    print(f"undecodable    : {result['undecodable']}")
     print(f"error rate (5xx): {result['error_rate_pct']}%")
     print("\nstatus   count")
     for code, count in result["status"].items():

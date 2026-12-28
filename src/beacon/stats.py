@@ -9,6 +9,7 @@ from beacon.parser import parse_line
 def summarize(lines: Iterable[str]) -> dict:
     total = 0
     skipped = 0
+    undecodable = 0  # lines where bytes had to be replaced
     by_status: Counter[int] = Counter()
     by_class: Counter[str] = Counter()
     by_hour: Counter[str] = Counter()
@@ -16,6 +17,8 @@ def summarize(lines: Iterable[str]) -> dict:
     for line in lines:
         if not line.strip():
             continue
+        if "\ufffd" in line:
+            undecodable += 1
         entry = parse_line(line)
         if entry is None:
             skipped += 1
@@ -29,6 +32,7 @@ def summarize(lines: Iterable[str]) -> dict:
     return {
         "total": total,
         "skipped": skipped,
+        "undecodable": undecodable,
         "status": dict(sorted(by_status.items())),
         "classes": dict(sorted(by_class.items())),
         "error_rate_pct": round(100 * errors / total, 2) if total else 0.0,
