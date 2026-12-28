@@ -7,7 +7,7 @@ Usage: python tools/gen_log.py LINES OUTFILE
 
 import random
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 PATHS = ["/", "/login", "/api/orders", "/api/orders/42", "/api/users",
          "/static/app.js", "/health", "/search?q=beacon"]
@@ -22,7 +22,7 @@ def main() -> int:
         return 2
     lines = int(sys.argv[1])
     rng = random.Random(42)
-    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
     garbage = 0
     with open(sys.argv[2], "w", encoding="utf-8") as out:
         for i in range(lines):
