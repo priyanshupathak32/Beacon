@@ -57,11 +57,13 @@ def print_table(result: dict) -> None:
         print(f"{hour:<17} {count}")
 
 
-def _with_lines[T](path: str, func: Callable[[Iterable[str]], T]) -> T:
+def _with_lines[T](
+    path: str, func: Callable[[Iterable[str]], T], errors: str = "replace"
+) -> T:
     """Run func over the lines of a file (or stdin for '-'). May raise OSError."""
     if path == "-":
         return func(sys.stdin)
-    with open(path, encoding="utf-8", errors="replace") as handle:
+    with open(path, encoding="utf-8", errors=errors) as handle:
         return func(handle)
 
 
